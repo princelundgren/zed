@@ -1,7 +1,6 @@
 name: Fork bundle (macOS)
 
-# The fork's only active workflow: builds an ad-hoc-signed Zed Dev DMG from one of this fork's
-# branches on a GitHub-hosted runner.
+# Builds an ad-hoc-signed Zed Dev DMG from one of this fork's branches on a self-hosted Mac.
 on:
   workflow_dispatch:
     inputs:
@@ -19,13 +18,21 @@ concurrency:
 
 jobs:
   bundle:
-    runs-on: macos-latest
+    runs-on: zed-macos
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/${{ inputs.branch }}
           persist-credentials: false
+
+      # The runner image has no Rust, and puts its Node only on a login shell's PATH.
+      - name: Set up the self-hosted Mac
+        shell: bash
+        run: |
+          echo /opt/homebrew/opt/node@24/bin >> "$GITHUB_PATH"
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Bundle
         run: script/bundle-mac

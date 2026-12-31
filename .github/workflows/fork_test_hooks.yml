@@ -11,14 +11,14 @@ on:
       branch:
         description: Branch of this fork to test
         required: true
-      # Linux for when GitHub has no macOS runner free; clippy stays on macOS.
+      # Clippy stays on macOS whichever is picked.
       test_runner:
         description: Runner for the test job
         type: choice
         options:
-          - macos-latest
+          - zed-macos
           - ubuntu-22.04
-        default: macos-latest
+        default: zed-macos
 
 permissions:
   contents: read
@@ -44,6 +44,15 @@ jobs:
             target
           key: test-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
 
+      # The runner image has no Rust, and puts its Node only on a login shell's PATH.
+      - name: Set up the self-hosted Mac
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          echo /opt/homebrew/opt/node@24/bin >> "$GITHUB_PATH"
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: ./script/linux
@@ -61,7 +70,7 @@ jobs:
         run: du -sh target ~/.cargo/registry ~/.cargo/git >> "$GITHUB_STEP_SUMMARY"
 
   clippy:
-    runs-on: macos-latest
+    runs-on: zed-macos
     timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,6 +85,14 @@ jobs:
             ~/.cargo/git
             target
           key: clippy-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      # The runner image has no Rust, and puts its Node only on a login shell's PATH.
+      - name: Set up the self-hosted Mac
+        shell: bash
+        run: |
+          echo /opt/homebrew/opt/node@24/bin >> "$GITHUB_PATH"
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
 
       - name: Clippy
         run: >-

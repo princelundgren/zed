@@ -57,6 +57,9 @@ the hooks on top of upstream Zed. Builds come from the fork's manually run workf
 expire. The design, its reasons and its limits are in
 [docs/fork/agent-hooks.md](docs/fork/agent-hooks.md).
 
+The workflows' macOS jobs run on a self-hosted Mac, in a fresh VM per job. None runs on a
+GitHub-hosted Mac: a busy queue is waited out.
+
 ---
 
 ### Installation
